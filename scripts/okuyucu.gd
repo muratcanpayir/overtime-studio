@@ -22,7 +22,7 @@ const ISCI_ARKA_ESKI := 4 * 3600.0     # v9c: işçinin bildirimi gelmemiş arka
 const ALT_PENCERE := 30 * 86400.0      # v9b: alt proje (Uğrak) klasörlerinde bu kadar eski oturumlar okunur (katlama için)
 const ILK_BAYT := 128 * 1024           # v9b: ilk insan isteği için baştan okunan en çok bayt
 const GIZLI_AD := "Diğer"              # v9b: gizli klasör oturumlarının Puantaj şirket adı   # dil: yok
-const ESLEME_SURUM := 4               # v9b: şirket eşleme mantığı değişince artar (Puantaj imzasına girer)
+const ESLEME_SURUM := 5               # v9b: şirket eşleme mantığı değişince artar (Puantaj imzasına girer)
 # v10.4 D2: okuyucu sağlığı (tara()["saglik"]). Eşikler: uyari = kanarya düştü VEYA (satir >= SAGLIK_MIN ve oran aşıldı)
 const SAGLIK_KANARYA_MIN := 50          # bu kadar satır incelenmeden kanarya düşmez
 const SAGLIK_MIN := 200                 # oran eşikleri bu kadar satırdan sonra geçerli
@@ -235,9 +235,13 @@ func katlari_kur(oturumlar: Array, simdi := -1.0) -> Array:
 		if not (o["proje"] in yollar):
 			yollar.append(o["proje"])
 	yollar.sort_custom(func(a, b): return String(a).length() < String(b).length())
+	var genis_kokler := [PlatformYol.ev().replace("\\", "/").trim_suffix("/").to_lower(), "/", "/tmp", "/private/tmp"]
 	for o in oturumlar:
 		for ust in yollar:
-			if ust != o["proje"] and _s(o["proje"]).to_lower().begins_with(String(ust).to_lower() + "/"):
+			var ust_metin := String(ust).replace("\\", "/").trim_suffix("/")
+			if ust_metin.to_lower() in genis_kokler or (ust_metin.length() == 2 and ust_metin[1] == ":"):
+				continue   # ev/kök/geçici dizin bir proje değildir; tüm oturumları üstüne toplamaz
+			if ust != o["proje"] and _s(o["proje"]).to_lower().begins_with(ust_metin.to_lower() + "/"):
 				o["proje"] = ust
 				break
 	# şirket ataması
